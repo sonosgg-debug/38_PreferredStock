@@ -648,7 +648,29 @@ with col_dl:
     df_export = df_filtered[export_cols].copy()
     
     excel_bytes = create_excel_download(df_export)
-    file_name = f"K_Market_우선주_투자지표_비교_{target_date}.xlsx"
+    
+    market_code_map = {
+        # 현재 사이드바 UI 선택값
+        "코스피 (KOSPI)": "KS",
+        "코스닥 (KOSDAQ)": "KQ",
+        "전체 (ALL)": "ALL",
+        "KOSPI": "KS",
+        "KOSDAQ": "KQ",
+        "ALL": "ALL"
+    }
+    raw_market = str(market_choice).strip() if market_choice else ""
+    market_code = market_code_map.get(raw_market)
+    if not market_code:
+        key_upper = raw_market.upper()
+        if "KOSPI" in key_upper or "코스피" in raw_market:
+            market_code = "KS"
+        elif "KOSDAQ" in key_upper or "코스닥" in raw_market:
+            market_code = "KQ"
+        else:
+            market_code = "ALL"
+    
+    clean_date = str(target_date).replace("-", "")
+    file_name = f"우선주_지표_비교_{market_code}_{clean_date}.xlsx"
     
     st.download_button(
         label="📥 엑셀 파일 다운로드",
