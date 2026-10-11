@@ -26,6 +26,18 @@ import os
 import textwrap
 import datetime
 import streamlit as st
+
+# 1. 페이지 설정
+# [가이드 05] Streamlit 명령 최우선 실행 보장 (StreamlitAPIException 및 무한 로딩 방어)
+FAVICON_PATH = os.path.join(os.path.dirname(__file__), "favicon.png")
+
+st.set_page_config(
+    page_title="한국증시 우선주 목록 및 투자 지표 비교",
+    page_icon=FAVICON_PATH if os.path.exists(FAVICON_PATH) else None,
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
@@ -33,8 +45,15 @@ from plotly.subplots import make_subplots
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+import importlib
 
-import data_loader
+# [가이드 05] Streamlit Cloud 보조 모듈 강제 리로드 및 예외 격리
+try:
+    import data_loader
+    importlib.reload(data_loader)
+except Exception as e:
+    st.error(f"모듈 로드 중 오류가 발생했습니다: {e}")
+    st.stop()
 
 STANDARD_CHART_THEME = {
     'paper_bgcolor': '#1E293B',    # Tailwind Slate-800 (외곽 카드 배경)
@@ -49,16 +68,6 @@ STANDARD_CHART_THEME = {
     'hover_bg': 'rgba(15, 23, 42, 0.9)',
     'hover_border': '#334155'
 }
-
-# 1. 페이지 설정
-FAVICON_PATH = os.path.join(os.path.dirname(__file__), "favicon.png")
-
-st.set_page_config(
-    page_title="한국증시 우선주 목록 및 투자 지표 비교",
-    page_icon=FAVICON_PATH if os.path.exists(FAVICON_PATH) else None,
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
 
 # 2. 커스텀 CSS (00 Bookmarks 다크 테마 및 스타일 적용)
 st.markdown("""
