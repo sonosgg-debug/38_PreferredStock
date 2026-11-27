@@ -14,6 +14,9 @@ ENV/
 cache/
 *.csv
 !pref_stocks_master.csv
+*.pkl
+*.db
+*.sqlite
 
 # Streamlit
 # Streamlit secrets (config.toml은 다크 테마 적용을 위해 git에 포함)

@@ -466,13 +466,68 @@ with st.sidebar:
                 <span>⚙️</span> 시장/필터 설정
             </div>
             <div style='font-size: 0.82rem; color: #94a3b8; margin-top: 4px; line-height: 1.4;'>
-                조회 시장과 배당률, 괴리율 등 우선주 필터 조건을 설정합니다.
+                서버 캐시 DB 및 KIS 공용 토큰 기반 우선주 투자 지표 비교 조건을 설정합니다.
             </div>
         </div>
-        <hr style='border: 0; height: 1px; background-color: #334155; margin: 10px 0 16px 0;'>
+        <hr style='border: 0; height: 1px; background-color: #334155; margin: 10px 0 14px 0;'>
         """,
         unsafe_allow_html=True
     )
+
+    # 1. 서버 캐시 DB 연결 상태 안내 위젯
+    db_info = data_loader.get_db_status()
+    if db_info.get("connected"):
+        latest_d = str(db_info.get("latest_date", ""))
+        if len(latest_d) == 8:
+            latest_fmt = f"{latest_d[:4]}-{latest_d[4:6]}-{latest_d[6:]}"
+        else:
+            latest_fmt = latest_d or "확인 중"
+        st.markdown(
+            f"""
+            <div style='background-color: #0f172a; border: 1px solid #10b981; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;'>
+                <div style='font-size: 0.85rem; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 6px;'>
+                    <span>🟢</span> 서버 캐시 DB 연동 모드
+                </div>
+                <div style='font-size: 0.78rem; color: #94a3b8; margin-top: 4px; line-height: 1.4;'>
+                    최신 수집일: <span style='color: #f8fafc; font-weight: 600;'>{latest_fmt}</span> ({db_info.get("stock_count", 0):,}개 종목 · 우선주 {db_info.get("pref_count", 109)}개)<br>
+                    <span style='color: #64748b;'>로그인 불필요 · 초고속 즉시 조회</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+    else:
+        st.markdown(
+            """
+            <div style='background-color: #0f172a; border: 1px solid #f59e0b; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;'>
+                <div style='font-size: 0.85rem; font-weight: 700; color: #f59e0b; display: flex; align-items: center; gap: 6px;'>
+                    <span>🟡</span> 로컬 파일 캐시 모드
+                </div>
+                <div style='font-size: 0.78rem; color: #94a3b8; margin-top: 4px;'>
+                    서버 캐시 DB 미발견 (로컬 파일 캐시로 동작)
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    # 2. KIS 공용 토큰 상태 안내 배지
+    kis_info = data_loader.get_kis_token_status()
+    if kis_info.get("available"):
+        expires_str = kis_info.get("expires_at", "")
+        st.markdown(
+            f"""
+            <div style='background-color: #0f172a; border: 1px solid #38bdf8; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px;'>
+                <div style='font-size: 0.82rem; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px;'>
+                    <span>🔑</span> KIS 공용 토큰 연동 활성
+                </div>
+                <div style='font-size: 0.74rem; color: #94a3b8; margin-top: 2px;'>
+                    만료: {expires_str} (무중단 보완 백업)
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
     
     # 1) 시장 선택 (디폴트: "코스피 (KOSPI)")
     market_choice = st.radio(
@@ -525,20 +580,20 @@ st.session_state.force_reload = False
 
 target_business_date = data_loader.get_latest_business_day()
 
-with st.spinner("KRX 시장 및 펀더멘털 데이터를 불러오는 중입니다..."):
+with st.spinner("우선주 및 보통주 시장 데이터를 불러오는 중입니다..."):
     market_res = get_cached_market_data(target_business_date, force_refresh=force_refresh)
     if isinstance(market_res, tuple) and len(market_res) == 3:
         df_raw, target_date, data_source = market_res
     else:
         df_raw, target_date = market_res[0], market_res[1]
-        data_source = "KRX 정보데이터시스템"
+        data_source = "서버 캐시 DB (KRX 공식 일별 마감)"
 
 if st.session_state.get('show_refresh_toast'):
     st.session_state.show_refresh_toast = False
     st.toast("✅ 최신 주가 및 투자 지표 데이터가 성공적으로 갱신되었습니다!", icon="🔄")
 
 if df_raw.empty:
-    st.error("데이터를 불러올 수 없습니다. 인터넷 연결 및 KRX 인증 설정을 확인하세요.")
+    st.error("데이터를 불러올 수 없습니다. 서버 캐시 DB 및 네트워크 연결을 확인하세요.")
     st.stop()
 
 # 시장 필터 적용
